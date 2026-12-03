@@ -5,27 +5,30 @@ unless the app shell itself changes.
 
 ## Android (Google Play)
 
-**What it is:** a Trusted Web Activity (TWA): futcomp.site full screen in Chrome, no browser bar.
-Package: `site.futcomp.app` · version 1.0.0 (versionCode 1) · targets Android 16 (API 36), min Android 6.
+**What it is:** a native Android app with one WebView showing futcomp.site, plus native parts: a bottom tab
+bar (Players, Chemarize, Squadarize, Gallery, More), a native More sheet (Guides, help, contact, X, legal),
+AdMob ads with Google's consent form, share sheet for squad images, and outside links opening in the browser.
+(Versions before 1.1 were a Trusted Web Activity; that is no longer used.)
+Package: `site.futcomp.app` · version 1.2.0 (versionCode 8) · targets Android 16 (API 36), min Android 6.
+The website's code is in the `monexapps/futcomp` repo (branch `new-branch`), deployed on the server at
+`/var/www/html/futcomp`.
 
-Files:
-- `FutComp-1.0.0.aab` — upload this to Google Play (Play only accepts .aab).
-- `FutComp-1.0.0.apk` — install directly on a phone to test (enable "Install unknown apps").
+Files (copied to `/var/www/html/futcomp/dist/apps/` after a build):
+- `FutComp-<version>.aab` — upload this to Google Play (Play only accepts .aab).
+- `FutComp-<version>.apk` — install directly on a phone or emulator to test.
 
 ### Test on your phone
-1. Copy `FutComp-1.0.0.apk` to the phone (or `adb install FutComp-1.0.0.apk`).
-2. Open it. You should see FutComp full screen with NO address bar.
-   (If you see a bar at the top, the site's Digital Asset Links check failed — see below.)
+1. Copy the .apk to the phone (or `adb install -r FutComp-<version>.apk`).
+2. Open it: FutComp with the bottom tab bar. If FutComp from Google Play is installed, uninstall it first
+   (different signing key).
 
 ### Publish on Google Play
 1. Play Console → Create app → name **FutComp**, App, Free.
 2. Release → Testing → Internal testing → Create release → upload `FutComp-1.0.0.aab`.
    Accept **Play App Signing** when asked (Google holds the final signing key; ours is the upload key).
-3. **Important — add Google's signing key to the website:** Play Console → Test and release → Setup →
-   App signing → copy the **SHA-256 certificate fingerprint** of the *App signing key*. Add it to
-   `ANDROID_CERT_SHA256` in `server.py` (next to the upload key) and reload. Without this, the app
-   installed from Play shows a browser bar.
-   Check: https://futcomp.site/.well-known/assetlinks.json
+3. Accept **Play App Signing** (Google holds the final signing key; ours is the upload key, see below).
+   The website's `/.well-known/assetlinks.json` (`ANDROID_CERT_SHA256` in the website's `server.py`) only
+   mattered for the old Trusted Web Activity version.
 4. Store listing: name "FutComp", short description, screenshots, icon (512px), feature graphic,
    privacy policy URL https://futcomp.site/privacy/ , category Sports, content rating questionnaire,
    Data safety form (the site uses Google Analytics and ads), target audience 13+.
