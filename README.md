@@ -24,9 +24,8 @@ Files (copied to `/var/www/html/futcomp/dist/apps/` after a build):
 
 ### Publish on Google Play
 1. Play Console → Create app → name **FutComp**, App, Free.
-2. Release → Testing → Internal testing → Create release → upload `FutComp-1.0.0.aab`.
-   Accept **Play App Signing** when asked (Google holds the final signing key; ours is the upload key).
-3. Accept **Play App Signing** (Google holds the final signing key; ours is the upload key, see below).
+2. Release → Testing → Internal testing (or Production) → Create release → upload `FutComp-<version>.aab`.
+3. Accept **Play App Signing** when asked (Google holds the final signing key; ours is the upload key, see below).
    The website's `/.well-known/assetlinks.json` (`ANDROID_CERT_SHA256` in the website's `server.py`) only
    mattered for the old Trusted Web Activity version.
 4. Store listing: name "FutComp", short description, screenshots, icon (512px), feature graphic,
