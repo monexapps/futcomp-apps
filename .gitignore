@@ -1,0 +1,19 @@
+# Signing key and passwords: never commit (back them up privately instead)
+keys/
+*.jks
+*.keystore
+android/keystore.properties
+android/local.properties
+
+# Build outputs and downloaded tools
+tools/
+**/build/
+android/.gradle/
+android/app/release/
+*.apk
+*.aab
+*.xcarchive
+ios/build/
+**/xcuserdata/
+**/DerivedData/
+.DS_Store

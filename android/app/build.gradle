@@ -1,0 +1,85 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing comes from keystore.properties (kept outside version control, never on the website)
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) { keystoreProps.load(new FileInputStream(keystoreFile)) }
+
+android {
+    namespace 'site.futcomp.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'site.futcomp.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 8
+        versionName '1.2.0'
+
+        resValue 'string', 'app_name', 'FutComp'
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    // AdMob: release builds (Google Play) use FutComp's real IDs; debug builds use Google's TEST IDs,
+    // so testing never touches the real account (clicking your own live ads can get it suspended).
+    buildTypes {
+        release {
+            minifyEnabled true                 // R8: shrink + optimise (Play's DEX optimisation check)
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-5082123376845319~7921478696']
+            buildConfigField 'String', 'AD_BANNER', '"ca-app-pub-5082123376845319/2065596911"'
+            buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-5082123376845319/8533309051"'
+            buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-5082123376845319/4061204869"'
+            buildConfigField 'String', 'AD_NATIVE', '"ca-app-pub-5082123376845319/1435041524"'
+        }
+        // exactly like release (shrunk, release key) but with Google's test ads: for checking a release build safely
+        qa {
+            initWith release
+            matchingFallbacks = ['release']
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'AD_BANNER', '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-3940256099942544/9257395921"'
+            buildConfigField 'String', 'AD_NATIVE', '"ca-app-pub-3940256099942544/2247696110"'
+        }
+        debug {
+            manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+            buildConfigField 'String', 'AD_BANNER', '"ca-app-pub-3940256099942544/9214589741"'
+            buildConfigField 'String', 'AD_INTERSTITIAL', '"ca-app-pub-3940256099942544/1033173712"'
+            buildConfigField 'String', 'AD_APP_OPEN', '"ca-app-pub-3940256099942544/9257395921"'
+            buildConfigField 'String', 'AD_NATIVE', '"ca-app-pub-3940256099942544/2247696110"'
+        }
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.lifecycle:lifecycle-process:2.9.4'
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.2.0'
+}

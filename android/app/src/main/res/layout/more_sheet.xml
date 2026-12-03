@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the More tab: help, contact, legal, a native ad and the EA statement -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
+
+        <TextView android:id="@+id/more_guides" style="@style/FutComp.MoreRow" android:text="Guides" />
+        <TextView android:id="@+id/more_howto" style="@style/FutComp.MoreRow" android:text="How to use FutComp" />
+        <TextView android:id="@+id/more_faq" style="@style/FutComp.MoreRow" android:text="FAQ" />
+        <TextView android:id="@+id/more_contact" style="@style/FutComp.MoreRow" android:text="Contact us" />
+        <TextView android:id="@+id/more_x" style="@style/FutComp.MoreRow" android:text="Follow \@futcomp_ on X" />
+        <TextView android:id="@+id/more_privacy_choices" style="@style/FutComp.MoreRow" android:text="Privacy choices (ads)" android:visibility="gone" />
+        <TextView android:id="@+id/more_privacy" style="@style/FutComp.MoreRow" android:text="Privacy policy" />
+        <TextView android:id="@+id/more_terms" style="@style/FutComp.MoreRow" android:text="Terms &amp; conditions" />
+
+        <FrameLayout
+            android:id="@+id/more_native_ad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="16dp" />
+
+        <TextView
+            android:id="@+id/more_disclaimer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/more_version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>
