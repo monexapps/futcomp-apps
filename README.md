@@ -9,7 +9,7 @@ unless the app shell itself changes.
 bar (Players, Chemarize, Squadarize, Gallery, More), a native More sheet (Guides, help, contact, X, legal),
 AdMob ads with Google's consent form, share sheet for squad images, and outside links opening in the browser.
 (Versions before 1.1 were a Trusted Web Activity; that is no longer used.)
-Package: `site.futcomp.app` · version 1.2.0 (versionCode 8) · targets Android 16 (API 36), min Android 6.
+Package: `site.futcomp.app` · version 1.3.0 (versionCode 9) · targets Android 16 (API 36), min Android 6.
 The website's code is in the `monexapps/futcomp` repo (branch `new-branch`), deployed on the server at
 `/var/www/html/futcomp`.
 

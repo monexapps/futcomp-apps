@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import WebKit
 
@@ -43,6 +44,8 @@ final class WebController: NSObject, ObservableObject {
         // Lets the site know it is inside the app (e.g. to hide "Get the app")
         let marker = WKUserScript(source: WebController.appMarker, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         config.userContentController.addUserScript(marker)
+        let review = ReviewHandler()
+        config.userContentController.add(review, name: "futcompReview")   // window.webkit.messageHandlers.futcompReview
 
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
@@ -248,5 +251,31 @@ extension WebController: WKDownloadDelegate {
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
         downloads.removeValue(forKey: ObjectIdentifier(download))
+    }
+}
+
+// MARK: - Rating prompt
+
+/// The site posts to `futcompReview` after a good moment (3rd comparison, a full-chemistry squad).
+/// We ask at most once every 120 days and never in the first 2 days; Apple shows it at most 3 times a year on top of that.
+final class ReviewHandler: NSObject, WKScriptMessageHandler {
+    private let lastKey = "review.last", firstKey = "review.firstLaunch"
+
+    override init() {
+        super.init()
+        if UserDefaults.standard.object(forKey: firstKey) == nil { UserDefaults.standard.set(Date(), forKey: firstKey) }
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let d = UserDefaults.standard, now = Date()
+        let first = d.object(forKey: firstKey) as? Date ?? now
+        if now.timeIntervalSince(first) < 2 * 86_400 { return }
+        if let last = d.object(forKey: lastKey) as? Date, now.timeIntervalSince(last) < 120 * 86_400 { return }
+        Task { @MainActor in
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) else { return }
+            d.set(now, forKey: lastKey)
+            AppStore.requestReview(in: scene)
+        }
     }
 }

@@ -38,6 +38,9 @@ import androidx.webkit.WebViewFeature;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.play.core.review.ReviewInfo;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -265,6 +268,29 @@ public class MainActivity extends AppCompatActivity {
         public void shareImage(String dataUrl, String name, String text) {
             runOnUiThread(() -> shareDataUrl(dataUrl, name, text));
         }
+
+        /** The site asks after a good moment (3rd comparison, a full-chemistry squad). Google decides whether to show it. */
+        @JavascriptInterface
+        public void requestReview() {
+            runOnUiThread(MainActivity.this::maybeAskForReview);
+        }
+    }
+
+    /** At most once every 120 days, never in the first 2 days after install, and Google applies its own quota on top. */
+    private void maybeAskForReview() {
+        android.content.SharedPreferences prefs = getSharedPreferences("review", MODE_PRIVATE);
+        long now = System.currentTimeMillis(), last = prefs.getLong("last", 0);
+        long installed = 0;
+        try { installed = getPackageManager().getPackageInfo(getPackageName(), 0).firstInstallTime; } catch (Exception ignored) { }
+        if (now - installed < 2L * 864e5 || (last > 0 && now - last < 120L * 864e5)) return;
+        if (isFinishing() || isDestroyed()) return;
+        ReviewManager manager = ReviewManagerFactory.create(this);
+        manager.requestReviewFlow().addOnCompleteListener(task -> {
+            if (!task.isSuccessful() || isFinishing()) return;
+            ReviewInfo info = task.getResult();
+            prefs.edit().putLong("last", System.currentTimeMillis()).apply();
+            manager.launchReviewFlow(this, info);
+        });
     }
 
     private void shareDataUrl(String dataUrl, String name, String text) {
