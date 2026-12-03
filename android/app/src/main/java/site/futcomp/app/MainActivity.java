@@ -301,14 +301,14 @@ public class MainActivity extends AppCompatActivity {
             File dir = new File(getCacheDir(), "shared");
             if (!dir.exists() && !dir.mkdirs()) return;
             String safe = (name == null ? "" : name).replaceAll("[^A-Za-z0-9._-]", "-");
-            File file = new File(dir, safe.endsWith(".png") ? safe : "futcomp-squad.png");
+            File file = new File(dir, safe.endsWith(".png") ? safe : "futcomp.png");
             try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); }
             Uri uri = FileProvider.getUriForFile(this, "site.futcomp.app.fileprovider", file);
             Intent send = new Intent(Intent.ACTION_SEND).setType("image/png")
                     .putExtra(Intent.EXTRA_STREAM, uri)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (text != null) send.putExtra(Intent.EXTRA_TEXT, text);
-            startActivity(Intent.createChooser(send, "Share your squad"));
+            startActivity(Intent.createChooser(send, safe.contains("-vs-") ? "Share comparison" : "Share your squad"));
         } catch (Exception ignored) { }
     }
 
