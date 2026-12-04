@@ -250,7 +250,8 @@ public final class Plus implements com.android.billingclient.api.PurchasesUpdate
             if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
                 boolean pending = false;
                 for (Purchase p : purchases) if (p.getPurchaseState() == Purchase.PurchaseState.PENDING) pending = true;
-                refreshPurchases(() -> { if (done != null) done.done(pending ? "payment pending" : null, false); });
+                final String result = pending ? "payment pending" : null;
+                refreshPurchases(() -> { if (done != null) done.done(result, false); });
             } else if (done != null) {
                 done.done(code == BillingClient.BillingResponseCode.USER_CANCELED ? null : "store error " + code,
                         code == BillingClient.BillingResponseCode.USER_CANCELED);
