@@ -507,7 +507,7 @@ public class MainActivity extends AppCompatActivity {
         View v = getLayoutInflater().inflate(R.layout.more_sheet, null);
         row(v, R.id.more_alerts, sheet, () -> open("/alerts/"));
         row(v, R.id.more_plus, sheet, () -> open("/alerts/#plus"));
-        if (Plus.get().adFree()) ((TextView) v.findViewById(R.id.more_plus)).setText("⭐ FutComp Plus (your plan)");
+        if (Plus.get().adFree()) ((TextView) v.findViewById(R.id.more_plus)).setText("FutComp Plus (your plan)");
         row(v, R.id.more_guides, sheet, () -> open("/guides/"));
         row(v, R.id.more_howto, sheet, () -> open("/howto/"));
         row(v, R.id.more_faq, sheet, () -> open("/faq/"));
