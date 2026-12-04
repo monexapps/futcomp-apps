@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- price alert notifications (asked only when someone sets an alert) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".FutCompApp"
@@ -36,6 +38,16 @@
                 <data android:scheme="https" android:host="futcomp.site" />
             </intent-filter>
         </activity>
+
+        <!-- price alerts (Firebase Cloud Messaging) -->
+        <service android:name=".PushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_futcomp" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/accent" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="price_alerts" />
 
         <!-- shares the squad image with other apps -->
         <provider
