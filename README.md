@@ -77,3 +77,23 @@ Product → Archive → Distribute App → App Store Connect. In App Store Conne
 subtitle (no "EA"/"FIFA"), category Sports, privacy policy URL, App Privacy answers (the site uses
 Google Analytics and ads), age rating, screenshots (6.9" and 6.5" iPhone), and the line
 "FutComp is not endorsed by or affiliated with EA or its licensors." in the description.
+
+## FutComp Plus + price alerts (1.4)
+
+**What it is:** price alerts (push notifications through Firebase Cloud Messaging) and paid plans
+(App Store / Google Play). The screens are part of the website (`static/plus.js`, `/alerts/`); the apps add a
+small bridge (`futcompPlus` on iOS, `FutCompAndroid.plus` on Android) for the push token, purchases and plan.
+
+Products (same IDs in both stores):
+| ID | Type | Price | Gives |
+|---|---|---|---|
+| `futcomp_plus_weekly` | weekly subscription | £1.49 | no ads + unlimited alerts |
+| `futcomp_adfree_weekly` | weekly subscription | £0.99 | no ads |
+| `futcomp_alerts_weekly` | weekly subscription | £0.99 | unlimited alerts |
+| `futcomp_season_fc27` | iOS: non-renewing subscription · Play: one-time product | £9.99 | both, until 30 Sep 2027 |
+
+Free: 3 active alerts. iOS: the three weekly ones go in one subscription group ("FutComp Plus") so people can switch.
+
+Firebase project `futcomp-71b91`: `android/app/google-services.json`, `ios/FutComp/GoogleService-Info.plist`
+(public config, fine in git). The server's private key is `/etc/futcomp/*firebase-adminsdk*.json` (never in git).
+Alerts are checked after every price sync (`price_sync.py` → `price_alerts.check_alerts`).

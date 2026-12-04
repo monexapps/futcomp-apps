@@ -14,6 +14,10 @@ struct MoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section("Plus") {
+                    row("Price alerts", icon: "bell.badge", path: "/alerts/")
+                    row(Plus.shared.adFree ? "FutComp Plus (your plan)" : "FutComp Plus (no ads)", icon: "star", path: "/alerts/#plus")
+                }
                 Section("FutComp") {
                     row("Guides", icon: "book", path: "/guides/")
                     row("How to use FutComp", icon: "questionmark.circle", path: "/howto/")
