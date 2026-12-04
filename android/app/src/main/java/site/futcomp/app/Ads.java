@@ -147,8 +147,9 @@ public final class Ads implements DefaultLifecycleObserver, Application.Activity
     @Nullable AdView banner;
 
     void showBanner(Activity activity, FrameLayout container) {
+        if (Plus.get().adFree()) return;                       // FutComp Plus: no ads
         whenReady(() -> {
-            if (activity.isFinishing() || banner != null) return;
+            if (activity.isFinishing() || banner != null || Plus.get().adFree()) return;
             AdView view = new AdView(activity);
             view.setAdUnitId(BANNER);
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
@@ -175,6 +176,7 @@ public final class Ads implements DefaultLifecycleObserver, Application.Activity
     /** Loads a native ad into {@code container}; returns a handle to destroy it when the screen closes. */
     NativeHolder showNative(Activity activity, FrameLayout container) {
         NativeHolder holder = new NativeHolder();
+        if (Plus.get().adFree()) return holder;
         whenReady(() -> new AdLoader.Builder(activity, NATIVE)
                 .forNativeAd(ad -> {
                     if (holder.closed || activity.isFinishing()) { ad.destroy(); return; }
@@ -232,6 +234,7 @@ public final class Ads implements DefaultLifecycleObserver, Application.Activity
     // ------------------------------------------------------------------ interstitial: every 10 page changes
 
     private void loadInterstitial() {
+        if (Plus.get().adFree()) return;
         if (!ready || interstitial != null || loadingInterstitial) return;
         loadingInterstitial = true;
         InterstitialAd.load(app, INTERSTITIAL, request(), new InterstitialAdLoadCallback() {
@@ -257,7 +260,7 @@ public final class Ads implements DefaultLifecycleObserver, Application.Activity
     // ------------------------------------------------------------------ app open
 
     private void loadAppOpen() {
-        if (!ready || loadingAppOpen || (appOpen != null && !appOpenExpired())) return;
+        if (Plus.get().adFree() || !ready || loadingAppOpen || (appOpen != null && !appOpenExpired())) return;
         loadingAppOpen = true;
         AppOpenAd.load(app, APP_OPEN, request(), new AppOpenAd.AppOpenAdLoadCallback() {
             @Override public void onAdLoaded(@NonNull AppOpenAd ad) {
@@ -296,7 +299,7 @@ public final class Ads implements DefaultLifecycleObserver, Application.Activity
     // ------------------------------------------------------------------ shared
 
     private boolean canShowFullScreen() {
-        return !showingFullScreen && SystemClock.elapsedRealtime() - lastFullScreenAt >= MIN_GAP_MS;
+        return !Plus.get().adFree() && !showingFullScreen && SystemClock.elapsedRealtime() - lastFullScreenAt >= MIN_GAP_MS;
     }
 
     private FullScreenContentCallback fullScreenDone(Runnable reload) {

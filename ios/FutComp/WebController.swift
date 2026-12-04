@@ -46,6 +46,8 @@ final class WebController: NSObject, ObservableObject {
         config.userContentController.addUserScript(marker)
         let review = ReviewHandler()
         config.userContentController.add(review, name: "futcompReview")   // window.webkit.messageHandlers.futcompReview
+        // FutComp Plus + price alerts (static/plus.js): window.webkit.messageHandlers.futcompPlus
+        config.userContentController.addScriptMessageHandler(PlusHandler(), contentWorld: .page, name: "futcompPlus")
 
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
@@ -66,13 +68,27 @@ final class WebController: NSObject, ObservableObject {
         if #available(iOS 16.4, *) { webView.isInspectable = true }   // Safari > Develop menu while testing
         #endif
 
+        // a tapped price alert opens the card (also when it launched the app)
+        NotificationCenter.default.addObserver(forName: AppDelegate.openPath, object: nil, queue: .main) { [weak self] note in
+            guard let path = note.object as? String else { return }
+            Task { @MainActor in
+                AppDelegate.pendingPath = nil
+                self?.open(path: path)
+            }
+        }
+
         // block AdSense first, then open the site
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "futcomp-no-adsense",
                                                                 encodedContentRuleList: Self.blockAdSense) { [weak self] list, _ in
             Task { @MainActor in
                 guard let self else { return }
                 if let list { self.webView.configuration.userContentController.add(list) }
-                self.webView.load(URLRequest(url: Self.home))
+                if let path = AppDelegate.pendingPath, let url = URL(string: "https://\(Brand.site)\(path)") {
+                    AppDelegate.pendingPath = nil
+                    self.webView.load(URLRequest(url: url))
+                } else {
+                    self.webView.load(URLRequest(url: Self.home))
+                }
             }
         }
     }

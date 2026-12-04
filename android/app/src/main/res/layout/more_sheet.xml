@@ -10,6 +10,8 @@
         android:orientation="vertical"
         android:paddingBottom="16dp">
 
+        <TextView android:id="@+id/more_alerts" style="@style/FutComp.MoreRow" android:text="🔔 Price alerts" />
+        <TextView android:id="@+id/more_plus" style="@style/FutComp.MoreRow" android:text="⭐ FutComp Plus (no ads)" />
         <TextView android:id="@+id/more_guides" style="@style/FutComp.MoreRow" android:text="Guides" />
         <TextView android:id="@+id/more_howto" style="@style/FutComp.MoreRow" android:text="How to use FutComp" />
         <TextView android:id="@+id/more_faq" style="@style/FutComp.MoreRow" android:text="FAQ" />

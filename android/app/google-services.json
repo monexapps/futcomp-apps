@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "691004793535",
+    "firebase_url": "https://futcomp-71b91-default-rtdb.firebaseio.com",
+    "project_id": "futcomp-71b91",
+    "storage_bucket": "futcomp-71b91.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:691004793535:android:8eb668bedef9bbbf445c0a",
+        "android_client_info": {
+          "package_name": "site.futcomp.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsM_y4Wg1VtMFhnHabaI84erRKLInps3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

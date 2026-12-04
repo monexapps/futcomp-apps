@@ -1,12 +1,16 @@
 package site.futcomp.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -26,8 +30,12 @@ import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -41,11 +49,17 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.play.core.review.ReviewInfo;
 import com.google.android.play.core.review.ReviewManager;
 import com.google.android.play.core.review.ReviewManagerFactory;
+import com.google.firebase.messaging.FirebaseMessaging;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Collections;
+import java.util.Map;
 
 /** futcomp.site in one WebView, with a native tab bar, a native More screen and AdMob ads. */
 public class MainActivity extends AppCompatActivity {
@@ -70,6 +84,11 @@ public class MainActivity extends AppCompatActivity {
     private FrameLayout banner;
     private BottomNavigationView tabs;
     private boolean keyboardOpen, syncingTab, firstPage = true, webGone;
+
+    // FutComp Plus + price alerts
+    private ActivityResultLauncher<String> notificationPermission;
+    private Runnable afterPermission;
+    private final Plus.PlanListener planListener = plan -> { if (Plus.get().adFree()) hideAds(); };
 
     // circuit breaker: the same page starting this many times this quickly means something is looping
     static final int LOOP_STARTS = 5;
@@ -112,8 +131,18 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        notificationPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            getSharedPreferences("plus", MODE_PRIVATE).edit().putBoolean("asked_push", true).apply();
+            Runnable r = afterPermission;
+            afterPermission = null;
+            if (r != null) r.run();
+        });
+        Plus.get().addListener(planListener);
+
         Uri link = getIntent().getData();
+        String alertUrl = alertPath(getIntent());
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
+        else if (alertUrl != null) web.loadUrl("https://" + SITE + alertUrl);
         else web.loadUrl(link != null && isOurs(link) ? link.toString() : HOME);
 
         Ads ads = Ads.get();
@@ -269,11 +298,125 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> shareDataUrl(dataUrl, name, text));
         }
 
+        /** FutComp Plus + price alerts (static/plus.js): info, enablePush, buy, restore, manage. Answers via FutCompPlusReply. */
+        @JavascriptInterface
+        public void plus(String id, String method, String argsJson) {
+            runOnUiThread(() -> {
+                if (webGone || web.getUrl() == null || !isOurs(Uri.parse(web.getUrl()))) return;   // only futcomp.site may ask
+                JSONObject args;
+                try { args = new JSONObject(argsJson == null ? "{}" : argsJson); } catch (JSONException e) { args = new JSONObject(); }
+                handlePlus(id, method == null ? "" : method, args);
+            });
+        }
+
         /** The site asks after a good moment (3rd comparison, a full-chemistry squad). Google decides whether to show it. */
         @JavascriptInterface
         public void requestReview() {
             runOnUiThread(MainActivity.this::maybeAskForReview);
         }
+    }
+
+    // ------------------------------------------------------------------ FutComp Plus + price alerts
+
+    private void handlePlus(String id, String method, JSONObject args) {
+        Plus plus = Plus.get();
+        switch (method) {
+            case "info":
+                plusInfo(info -> reply(id, info));
+                break;
+            case "enablePush":
+                enablePush(() -> plusInfo(info -> reply(id, info)));
+                break;
+            case "buy":
+                plus.buy(this, args.optString("product"), (error, cancelled) -> plusInfo(info -> {
+                    JSONObject r = new JSONObject();
+                    try {
+                        r.put("ok", error == null && !cancelled);
+                        r.put("cancelled", cancelled);
+                        if (error != null) r.put("error", error);
+                        r.put("info", info);
+                    } catch (JSONException ignored) { }
+                    reply(id, r);
+                }));
+                break;
+            case "restore":
+                plus.refreshPurchases(() -> plusInfo(info -> reply(id, info)));
+                break;
+            case "manage":
+                openOutside(Uri.parse("https://play.google.com/store/account/subscriptions?package=" + getPackageName()));
+                reply(id, new JSONObject());
+                break;
+            default:
+                reply(id, new JSONObject());
+        }
+    }
+
+    interface InfoCallback { void got(JSONObject info); }
+
+    /** {device, token, push, plan, os, seasonUntil, products: [{id, price}]} */
+    private void plusInfo(InfoCallback cb) {
+        Plus plus = Plus.get();
+        JSONObject info = new JSONObject();
+        try {
+            info.put("device", plus.deviceId());
+            info.put("plan", plus.plan());
+            info.put("os", "android");
+            info.put("push", pushState());
+            if ("season".equals(plus.plan())) info.put("seasonUntil", Plus.SEASON_UNTIL);
+            JSONArray products = new JSONArray();
+            for (Map.Entry<String, String> e : plus.prices().entrySet()) {
+                products.put(new JSONObject().put("id", e.getKey()).put("price", e.getValue()));
+            }
+            info.put("products", products);
+        } catch (JSONException ignored) { }
+        if (!"granted".equals(info.optString("push"))) { cb.got(info); return; }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            try { if (task.isSuccessful()) info.put("token", task.getResult()); } catch (JSONException ignored) { }
+            cb.got(info);
+        });
+    }
+
+    private String pushState() {
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()
+                && (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        == PackageManager.PERMISSION_GRANTED)) return "granted";
+        boolean asked = getSharedPreferences("plus", MODE_PRIVATE).getBoolean("asked_push", false);
+        return Build.VERSION.SDK_INT >= 33 && !asked ? "unknown" : "denied";
+    }
+
+    /** Asks for notification permission once (Android 13+); after that, opens FutComp's notification settings. */
+    private void enablePush(Runnable then) {
+        String state = pushState();
+        if ("granted".equals(state)) { then.run(); return; }
+        if ("unknown".equals(state) || (Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            afterPermission = then;
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
+            return;
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        } catch (ActivityNotFoundException ignored) { }
+        then.run();
+    }
+
+    private void reply(String id, JSONObject result) {
+        if (webGone) return;
+        web.evaluateJavascript("window.FutCompPlusReply&&window.FutCompPlusReply(" + JSONObject.quote(id) + ","
+                + JSONObject.quote(result.toString()) + ")", null);
+    }
+
+    /** Plus bought: take the ads away straight away. */
+    private void hideAds() {
+        Ads.get().destroyBanner();
+        banner.removeAllViews();
+        banner.setTag(null);
+        updateChrome();
+    }
+
+    /** A tapped price alert notification carries the card's page in "url" (e.g. /player/123/?source=alert). */
+    private static String alertPath(Intent intent) {
+        String url = intent == null ? null : intent.getStringExtra("url");
+        return url != null && url.startsWith("/") && !url.startsWith("//") ? url : null;
     }
 
     /** At most once every 120 days, never in the first 2 days after install, and Google applies its own quota on top. */
@@ -362,6 +505,9 @@ public class MainActivity extends AppCompatActivity {
     private void showMore() {
         BottomSheetDialog sheet = new BottomSheetDialog(this);
         View v = getLayoutInflater().inflate(R.layout.more_sheet, null);
+        row(v, R.id.more_alerts, sheet, () -> open("/alerts/"));
+        row(v, R.id.more_plus, sheet, () -> open("/alerts/#plus"));
+        if (Plus.get().adFree()) ((TextView) v.findViewById(R.id.more_plus)).setText("⭐ FutComp Plus (your plan)");
         row(v, R.id.more_guides, sheet, () -> open("/guides/"));
         row(v, R.id.more_howto, sheet, () -> open("/howto/"));
         row(v, R.id.more_faq, sheet, () -> open("/faq/"));
@@ -393,7 +539,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onNewIntent(@NonNull Intent intent) {
         super.onNewIntent(intent);
         Uri link = intent.getData();
-        if (link != null && isOurs(link) && !webGone) web.loadUrl(link.toString());
+        String alertUrl = alertPath(intent);
+        if (alertUrl != null && !webGone) web.loadUrl("https://" + SITE + alertUrl);
+        else if (link != null && isOurs(link) && !webGone) web.loadUrl(link.toString());
     }
 
     @Override
@@ -405,6 +553,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        Plus.get().refreshPurchases(null);                  // a subscription may have ended or renewed
         if (!webGone) web.onResume();
     }
 
@@ -417,6 +566,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        Plus.get().removeListener(planListener);
         Ads.get().destroyBanner();
         if (!webGone) web.destroy();
         super.onDestroy();

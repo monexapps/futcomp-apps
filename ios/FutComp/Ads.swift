@@ -156,6 +156,7 @@ final class AdManager: NSObject, ObservableObject {
 
     /// The anchored adaptive banner (one for the app, kept between tab changes).
     func bannerView(width: CGFloat) -> BannerView {
+        // (BannerSlot isn't shown at all for FutComp Plus)
         if let banner { return banner }
         let view = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: width))
         view.adUnitID = Self.bannerUnit
@@ -169,7 +170,7 @@ final class AdManager: NSObject, ObservableObject {
     // MARK: interstitial: every 10 page changes
 
     private func loadInterstitial() {
-        guard ready, interstitial == nil, !loadingInterstitial else { return }
+        guard !Plus.shared.adFree, ready, interstitial == nil, !loadingInterstitial else { return }
         loadingInterstitial = true
         InterstitialAd.load(with: Self.interstitialUnit, request: Request()) { [weak self] ad, _ in
             Task { @MainActor in
@@ -195,7 +196,7 @@ final class AdManager: NSObject, ObservableObject {
     // MARK: app open
 
     private func loadAppOpen() {
-        guard ready, !loadingAppOpen else { return }
+        guard !Plus.shared.adFree, ready, !loadingAppOpen else { return }
         if appOpen != nil && !appOpenExpired { return }
         loadingAppOpen = true
         AppOpenAd.load(with: Self.appOpenUnit, request: Request()) { [weak self] ad, _ in
@@ -238,7 +239,7 @@ final class AdManager: NSObject, ObservableObject {
     // MARK: shared
 
     private var canShowFullScreen: Bool {
-        !showingFullScreen && Date().timeIntervalSince(lastFullScreenAt) >= Self.minGap
+        !Plus.shared.adFree && !showingFullScreen && Date().timeIntervalSince(lastFullScreenAt) >= Self.minGap
     }
 
     private func fullScreenFinished(_ ad: FullScreenPresentingAd) {
@@ -283,9 +284,10 @@ extension AdManager: BannerViewDelegate {
 /// The banner above the tab bar (takes no space until an ad has loaded).
 struct BannerSlot: View {
     @ObservedObject private var ads = AdManager.shared
+    @ObservedObject private var plus = Plus.shared
 
     var body: some View {
-        if ads.ready {
+        if ads.ready && !plus.adFree {
             GeometryReader { geo in
                 BannerRepresentable(width: geo.size.width)
             }
@@ -335,7 +337,7 @@ private final class NativeAdLoader: NSObject, ObservableObject, NativeAdLoaderDe
     private var adLoader: AdLoader?
 
     func load() {
-        guard AdManager.shared.ready, ad == nil, adLoader == nil else { return }
+        guard !Plus.shared.adFree, AdManager.shared.ready, ad == nil, adLoader == nil else { return }
         let loader = AdLoader(adUnitID: AdManager.nativeUnit, rootViewController: AdManager.topViewController(),
                               adTypes: [.native], options: nil)
         loader.delegate = self
